@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Relatorios | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">Analise</p>
+        <h2>Relatorios da oficina</h2>
+        <p class="muted">Acompanhe faturamento, uso de pecas, servicos por veiculo e alertas operacionais em um unico painel.</p>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Clientes cadastrados</span>
+        <strong>{{ total_clients }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Veiculos cadastrados</span>
+        <strong>{{ total_vehicles }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Servicos realizados</span>
+        <strong>{{ total_services }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Faturamento total</span>
+        <strong>R$ {{ "%.2f"|format(total_revenue) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Total de pecas</span>
+        <strong>{{ total_parts }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Valor em estoque</span>
+        <strong>R$ {{ "%.2f"|format(inventory_total_value) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Total de orcamentos criados</span>
+        <strong>{{ quote_metrics.total_orcamentos }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Valor total orcado</span>
+        <strong>R$ {{ "%.2f"|format(quote_metrics.valor_total_orcado) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Taxa de conversao</span>
+        <strong>{{ "%.1f"|format(quote_metrics.taxa_conversao) }}%</strong>
+    </article>
+</section>
+
+<section class="grid-two">
+    <article class="card">
+        <div class="section-head">
+            <h3>Indicadores de orcamentos</h3>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <tbody>
+                    <tr><th>Em aberto</th><td>{{ quote_metrics.orcamentos_em_aberto }}</td></tr>
+                    <tr><th>Aprovados</th><td>{{ quote_metrics.orcamentos_aprovados }}</td></tr>
+                    <tr><th>Recusados</th><td>{{ quote_metrics.orcamentos_recusados }}</td></tr>
+                    <tr><th>Convertidos em servico</th><td>{{ quote_metrics.orcamentos_convertidos }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <h3>Desempenho por veiculo</h3>
+            <p class="muted">Resumo da quantidade de servicos e da receita gerada por cada veiculo.</p>
+        </div>
+    </div>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Veiculo</th>
+                    <th>Placa</th>
+                    <th>Proprietario</th>
+                    <th>Quantidade de servicos</th>
+                    <th>Receita gerada</th>
+                    <th>Acesso rapido</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in vehicles_with_services %}
+                    <tr>
+                        <td>{{ item.vehicle.brand }} {{ item.vehicle.model }} ({{ item.vehicle.year }})</td>
+                        <td>{{ item.vehicle.plate }}</td>
+                        <td>{{ item.owner_name }}</td>
+                        <td>{{ item.services_count }}</td>
+                        <td>R$ {{ "%.2f"|format(item.revenue) }}</td>
+                        <td><a class="table-link" href="{{ url_for('historico_servicos', vehicle_id=item.vehicle.vehicle_id) }}">Ver historico</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6">Nenhum veiculo cadastrado.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="grid-two">
+    <article class="card">
+        <div class="section-head">
+            <h3>Pecas mais utilizadas</h3>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Peca</th>
+                        <th>Total utilizado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in top_used_parts %}
+                        <tr>
+                            <td>{{ item.nome_da_peca }}</td>
+                            <td>{{ item.total_utilizado }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="2">Nenhuma peca utilizada em servicos.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <div class="section-head">
+            <h3>Pecas com estoque baixo</h3>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Peca</th>
+                        <th>Atual</th>
+                        <th>Minimo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for part in low_stock_parts %}
+                        <tr>
+                            <td>{{ part.nome_da_peca }}</td>
+                            <td>{{ part.quantidade_estoque }}</td>
+                            <td>{{ part.estoque_minimo }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="3">Nenhuma peca com estoque baixo.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <h3>Orcamento total por servico</h3>
+            <p class="muted">Detalhamento dos valores de pecas, mao de obra e total final de cada servico.</p>
+        </div>
+    </div>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Data</th>
+                    <th>Cliente</th>
+                    <th>Veiculo</th>
+                    <th>Pecas</th>
+                    <th>Mao de obra</th>
+                    <th>Total</th>
+                    <th>Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in budget_report %}
+                    <tr>
+                        <td>{{ item.service_id }}</td>
+                        <td>{{ item.date }}</td>
+                        <td>{{ item.client_name }}</td>
+                        <td>{{ item.vehicle_label }}</td>
+                        <td>R$ {{ "%.2f"|format(item.parts_cost) }}</td>
+                        <td>R$ {{ "%.2f"|format(item.labor_cost) }}</td>
+                        <td>R$ {{ "%.2f"|format(item.budget_total) }}</td>
+                        <td><a class="table-link" href="{{ url_for('ver_orcamento_servico', service_id=item.service_id) }}">Ver orcamento</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8">Nenhum servico encontrado.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

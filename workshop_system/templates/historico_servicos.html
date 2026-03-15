@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Historico de Servicos{% endblock %}
+
+{% block content %}
+<section class="hero compact-hero">
+    <div>
+        <p class="eyebrow">Consulta</p>
+        <h2>Historico de servicos</h2>
+        <p class="muted">Filtre por veiculo ou placa e acompanhe todos os servicos registrados.</p>
+    </div>
+</section>
+
+<section class="grid-two">
+    <article class="card">
+        <h2>Historico por veiculo</h2>
+        <form method="get" action="{{ url_for('historico_servicos') }}" class="stack-form">
+            <label>
+                <span>Selecionar veiculo</span>
+                <select name="vehicle_id">
+                    <option value="">Todos os veiculos</option>
+                    {% for vehicle in vehicles %}
+                        <option value="{{ vehicle.vehicle_id }}">
+                            {{ vehicle.vehicle_id }} - {{ vehicle.brand }} {{ vehicle.model }} - {{ vehicle.plate }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit">Filtrar</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Buscar por placa</h2>
+        <form method="get" action="{{ url_for('historico_servicos') }}" class="stack-form">
+            <label>
+                <span>Placa</span>
+                <input type="text" name="placa" value="{{ plate_query }}" placeholder="Digite a placa">
+            </label>
+            <button type="submit">Buscar</button>
+        </form>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <h3>Lista de servicos</h3>
+            {% if selected_vehicle %}
+                <p class="muted">{{ selected_vehicle.brand }} {{ selected_vehicle.model }} - {{ selected_vehicle.plate }}</p>
+            {% else %}
+                <p class="muted">Exibindo todos os servicos registrados.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Veiculo</th>
+                    <th>Data</th>
+                    <th>Descricao</th>
+                    <th>Total</th>
+                    <th>Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for service in services %}
+                    {% set vehicle = storage.find_vehicle_by_id(service.vehicle_id) %}
+                    <tr>
+                        <td>{{ service.service_id }}</td>
+                        <td>
+                            {% if vehicle %}
+                                {{ vehicle.brand }} {{ vehicle.model }} - {{ vehicle.plate }}
+                            {% else %}
+                                Veiculo desconhecido
+                            {% endif %}
+                        </td>
+                        <td>{{ service.date }}</td>
+                        <td>{{ service.description }}</td>
+                        <td>R$ {{ "%.2f"|format(service.total_cost) }}</td>
+                        <td>
+                            <div class="action-row">
+                                <a class="table-link" href="{{ url_for('ver_orcamento_servico', service_id=service.service_id) }}">Orcamento</a>
+                                <a class="table-link" href="{{ url_for('editar_servico', service_id=service.service_id) }}">Editar</a>
+                                <form method="post" action="{{ url_for('excluir_servico', service_id=service.service_id) }}">
+                                    <button type="submit" class="danger-button" onclick="return confirm('Deseja excluir este servico?')">Excluir</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6">Nenhum servico encontrado.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

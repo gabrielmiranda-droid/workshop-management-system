@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-copy">
+        <p class="eyebrow">Visao geral</p>
+        <h2>Dashboard da oficina</h2>
+        <p class="muted">Gerencie a operacao com acesso rapido aos cadastros, acompanhamento financeiro e consultas da base.</p>
+    </div>
+    <div class="hero-actions">
+        <a class="link-button" href="{{ url_for('cadastrar_cliente') }}">Novo cliente</a>
+        <a class="link-button" href="{{ url_for('novo_orcamento') }}">Gerar orcamento</a>
+        <a class="link-button secondary-button" href="{{ url_for('registrar_servico') }}">Registrar servico direto</a>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Total de clientes</span>
+        <strong>{{ total_clients }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Total de veiculos</span>
+        <strong>{{ total_vehicles }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Total de servicos</span>
+        <strong>{{ total_services }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Faturamento</span>
+        <strong>R$ {{ "%.2f"|format(total_revenue) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Total de pecas</span>
+        <strong>{{ total_parts }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Valor estimado em estoque</span>
+        <strong>R$ {{ "%.2f"|format(inventory_total_value) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Orcamentos em aberto</span>
+        <strong>{{ orcamentos_em_aberto }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Orcamentos aprovados</span>
+        <strong>{{ orcamentos_aprovados }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Orcamentos recusados</span>
+        <strong>{{ orcamentos_recusados }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Orcamentos convertidos</span>
+        <strong>{{ orcamentos_convertidos }}</strong>
+    </article>
+</section>
+
+<section class="grid-two">
+    <article class="card">
+        <div class="section-head">
+            <h3>Buscar cliente</h3>
+            <a class="text-link" href="{{ url_for('cadastrar_cliente') }}">Gerenciar clientes</a>
+        </div>
+        <form method="get" action="{{ url_for('dashboard') }}" class="inline-form">
+            <input type="text" name="cliente" placeholder="Digite o nome do cliente" value="{{ client_query }}">
+            <button type="submit">Buscar</button>
+        </form>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Telefone</th>
+                        <th>E-mail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for client in clients %}
+                        <tr>
+                            <td>{{ client.client_id }}</td>
+                            <td>{{ client.name }}</td>
+                            <td>{{ client.phone }}</td>
+                            <td>{{ client.email }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="4">Nenhum cliente encontrado.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <div class="section-head">
+            <h3>Buscar veiculo por placa</h3>
+            <a class="text-link" href="{{ url_for('cadastrar_veiculo') }}">Gerenciar veiculos</a>
+        </div>
+        <form method="get" action="{{ url_for('dashboard') }}" class="inline-form">
+            <input type="text" name="placa" placeholder="Digite a placa" value="{{ plate_query }}">
+            <button type="submit">Buscar</button>
+        </form>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Veiculo</th>
+                        <th>Placa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for vehicle in vehicles %}
+                        <tr>
+                            <td>{{ vehicle.vehicle_id }}</td>
+                            <td>{{ vehicle.brand }} {{ vehicle.model }} ({{ vehicle.year }})</td>
+                            <td>{{ vehicle.plate }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="3">Nenhum veiculo encontrado.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="grid-two">
+    <article class="card">
+        <div class="section-head">
+            <h3>Alertas de estoque baixo</h3>
+            <a class="text-link" href="{{ url_for('estoque') }}">Abrir estoque</a>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Peca</th>
+                        <th>Categoria</th>
+                        <th>Atual</th>
+                        <th>Minimo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for part in low_stock_parts %}
+                        <tr>
+                            <td>{{ part.nome_da_peca }}</td>
+                            <td>{{ part.categoria }}</td>
+                            <td>{{ part.quantidade_estoque }}</td>
+                            <td>{{ part.estoque_minimo }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="4">Nenhum alerta de estoque no momento.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <div class="section-head">
+            <h3>Servicos recentes</h3>
+            <a class="link-button" href="{{ url_for('historico_servicos') }}">Ver historico completo</a>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Data</th>
+                        <th>Descricao</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                        <tr>
+                            <td>{{ service.service_id }}</td>
+                            <td>{{ service.date }}</td>
+                            <td>{{ service.description }}</td>
+                            <td>R$ {{ "%.2f"|format(service.total_cost) }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="4">Nenhum servico registrado.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <h3>Resumo rapido de estoque</h3>
+        <a class="text-link" href="{{ url_for('pecas') }}">Gerenciar pecas</a>
+    </div>
+    <p class="muted">Cadastre pecas, acompanhe o estoque e utilize os itens diretamente no orcamento automatico dos servicos.</p>
+</section>
+
+<section class="card">
+    <div class="section-head">
+        <div>
+            <h3>Orcamentos aguardando retorno do cliente</h3>
+            <p class="muted">Acompanhe os orcamentos em aberto e retome o atendimento rapidamente.</p>
+        </div>
+        <a class="text-link" href="{{ url_for('listar_orcamentos') }}">Abrir area de orcamentos</a>
+    </div>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Cliente</th>
+                    <th>Veiculo</th>
+                    <th>Valor</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for quote in recent_open_quotes %}
+                    <tr>
+                        <td>{{ quote.id }}</td>
+                        <td>{{ quote.client_name }}</td>
+                        <td>{{ quote.vehicle_label }}</td>
+                        <td>R$ {{ "%.2f"|format(quote.valor_total) }}</td>
+                        <td><span class="status-badge status-{{ quote.status }}">{{ quote.status }}</span></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5">Nenhum orcamento aguardando retorno do cliente.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

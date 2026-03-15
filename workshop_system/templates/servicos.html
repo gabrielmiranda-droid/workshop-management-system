@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Servicos | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="page-grid">
+    <article class="card form-card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Operacao</p>
+                <h2>{% if editing_service %}Editar servico{% else %}Registrar servico direto{% endif %}</h2>
+            </div>
+            {% if editing_service %}
+                <a class="text-link" href="{{ url_for('registrar_servico') }}">Cancelar edicao</a>
+            {% else %}
+                <a class="text-link" href="{{ url_for('novo_orcamento') }}">Gerar orcamento</a>
+            {% endif %}
+        </div>
+
+        <form method="post" class="form-grid">
+            <input type="hidden" name="action" value="preview">
+            <label class="full">
+                <span>Veiculo</span>
+                <select name="vehicle_id" required>
+                    <option value="">Selecione um veiculo</option>
+                    {% for vehicle in vehicles %}
+                        {% set selected_vehicle = request.form.get('vehicle_id') or (editing_service.vehicle_id if editing_service else '') %}
+                        <option value="{{ vehicle.vehicle_id }}" {% if selected_vehicle|string == vehicle.vehicle_id|string %}selected{% endif %}>
+                            {{ vehicle.vehicle_id }} - {{ vehicle.brand }} {{ vehicle.model }} - {{ vehicle.plate }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="full">
+                <span>Descricao do servico</span>
+                <input type="text" name="description" value="{{ request.form.get('description') or (editing_service.description if editing_service else '') }}" required>
+            </label>
+            <label>
+                <span>Horas de mao de obra</span>
+                <input type="number" step="0.1" min="0" name="labor_hours" value="{{ request.form.get('labor_hours') or (editing_service.labor_hours if editing_service else '') }}" required>
+            </label>
+            <label>
+                <span>Valor por hora</span>
+                <input type="number" step="0.01" min="0" name="hourly_rate" value="{{ request.form.get('hourly_rate') or (editing_service.hourly_rate if editing_service else '') }}" required>
+            </label>
+            <label class="full">
+                <span>Data</span>
+                <input type="date" name="date" value="{{ request.form.get('date') or (editing_service.date if editing_service else '') }}">
+            </label>
+
+            <div class="full">
+                <div class="section-head">
+                    <div>
+                        <h3>Pecas utilizadas</h3>
+                        <p class="muted">Informe a quantidade usada de cada peca. O sistema valida o estoque antes de salvar.</p>
+                    </div>
+                    <a class="text-link" href="{{ url_for('pecas') }}">Gerenciar pecas</a>
+                </div>
+                <div class="parts-grid">
+                    {% for part in parts %}
+                        {% set quantity_value = request.form.get('part_' ~ part.part_id) or selected_quantities.get(part.part_id) or editing_part_quantities.get(part.part_id, '') %}
+                        <label class="part-card">
+                            <span class="part-name">{{ part.nome_da_peca }}</span>
+                            <small>{{ part.categoria }} | Estoque: {{ part.quantidade_estoque }} | R$ {{ "%.2f"|format(part.preco_unitario) }}</small>
+                            <input type="number" min="0" name="part_{{ part.part_id }}" value="{{ quantity_value }}">
+                        </label>
+                    {% else %}
+                        <p class="muted">Cadastre pecas para utiliza-las no orcamento automatico.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-actions full">
+                <button type="submit">Calcular orcamento</button>
+            </div>
+        </form>
+
+        {% if quote_preview %}
+            <section class="budget-preview">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Resumo do servico direto</p>
+                        <h3>Confira os valores antes de finalizar</h3>
+                    </div>
+                </div>
+                <p><strong>Cliente:</strong> {{ quote_preview.client.name if quote_preview.client else 'Nao informado' }}</p>
+                <p><strong>Veiculo:</strong> {{ quote_preview.vehicle.brand }} {{ quote_preview.vehicle.model }} - {{ quote_preview.vehicle.plate }}</p>
+                <p><strong>Servico:</strong> {{ quote_preview.description }}</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Peca</th>
+                                <th>Quantidade</th>
+                                <th>Preco unitario</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for part in quote_preview.parts %}
+                                <tr>
+                                    <td>{{ part.nome_da_peca }}</td>
+                                    <td>{{ part.quantidade }}</td>
+                                    <td>R$ {{ "%.2f"|format(part.preco_unitario) }}</td>
+                                    <td>R$ {{ "%.2f"|format(part.subtotal) }}</td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="4">Nenhuma peca selecionada.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="budget-summary">
+                    <div><span>Total das pecas</span><strong>R$ {{ "%.2f"|format(quote_preview.parts_total) }}</strong></div>
+                    <div><span>Custo de mao de obra</span><strong>R$ {{ "%.2f"|format(quote_preview.labor_cost) }}</strong></div>
+                    <div class="budget-total"><span>Valor total do servico</span><strong>R$ {{ "%.2f"|format(quote_preview.budget_total) }}</strong></div>
+                </div>
+
+                <form method="post" class="confirm-form">
+                    <input type="hidden" name="action" value="confirm">
+                    {% for key, value in hidden_payload.items() %}
+                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                    {% endfor %}
+                    <button type="submit">Confirmar servico direto</button>
+                </form>
+            </section>
+        {% endif %}
+    </article>
+
+    <article class="card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Ultimos registros</p>
+                <h2>Servicos cadastrados</h2>
+            </div>
+            <a class="text-link" href="{{ url_for('historico_servicos') }}">Abrir historico</a>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Veiculo</th>
+                        <th>Data</th>
+                        <th>Descricao</th>
+                        <th>Total</th>
+                        <th>Acoes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                        {% set vehicle = storage.find_vehicle_by_id(service.vehicle_id) %}
+                        <tr>
+                            <td>{{ service.service_id }}</td>
+                            <td>{{ vehicle.brand ~ ' ' ~ vehicle.model ~ ' - ' ~ vehicle.plate if vehicle else 'Veiculo desconhecido' }}</td>
+                            <td>{{ service.date }}</td>
+                            <td>{{ service.description }}</td>
+                            <td>R$ {{ "%.2f"|format(service.total_cost) }}</td>
+                            <td>
+                                <div class="action-row">
+                                    <a class="table-link" href="{{ url_for('ver_orcamento_servico', service_id=service.service_id) }}">Orcamento</a>
+                                    <a class="table-link" href="{{ url_for('editar_servico', service_id=service.service_id) }}">Editar</a>
+                                    <form method="post" action="{{ url_for('excluir_servico', service_id=service.service_id) }}">
+                                        <button type="submit" class="danger-button" onclick="return confirm('Deseja excluir este servico?')">Excluir</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6">Nenhum servico cadastrado.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}

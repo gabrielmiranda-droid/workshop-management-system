@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Orcamentos | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">Orcamentos</p>
+        <h2>Gestao de orcamentos</h2>
+        <p class="muted">Acompanhe o retorno do cliente e converta apenas os orcamentos aprovados em servico.</p>
+    </div>
+    <div class="hero-actions">
+        <a class="link-button" href="{{ url_for('novo_orcamento') }}">Gerar orcamento</a>
+        <a class="link-button secondary-button" href="{{ url_for('registrar_servico') }}">Registrar servico direto</a>
+    </div>
+</section>
+
+<section class="card">
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Cliente</th>
+                    <th>Veiculo</th>
+                    <th>Descricao</th>
+                    <th>Valor Total</th>
+                    <th>Data</th>
+                    <th>Status</th>
+                    <th>Observacoes</th>
+                    <th>Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for orcamento in orcamentos %}
+                    <tr>
+                        <td>{{ orcamento.id }}</td>
+                        <td>{{ orcamento.client_name }}</td>
+                        <td>{{ orcamento.vehicle_label }}</td>
+                        <td>{{ orcamento.descricao }}</td>
+                        <td>R$ {{ "%.2f"|format(orcamento.valor_total) }}</td>
+                        <td>{{ orcamento.data_criacao }}</td>
+                        <td><span class="status-badge status-{{ orcamento.status }}">{{ orcamento.status }}</span></td>
+                        <td>{{ orcamento.observacoes or '-' }}</td>
+                        <td>
+                            <div class="action-row">
+                                <a class="table-link" href="{{ url_for('visualizar_orcamento', id=orcamento.id) }}">Visualizar</a>
+                                {% if orcamento.status != 'convertido_em_servico' %}
+                                    <a class="table-link" href="{{ url_for('editar_orcamento', id=orcamento.id) }}">Editar</a>
+                                {% endif %}
+                                <a class="table-link" href="{{ url_for('visualizar_orcamento', id=orcamento.id) }}" target="_blank">Imprimir</a>
+                                {% if orcamento.status != 'convertido_em_servico' %}
+                                    <form method="post" action="{{ url_for('aprovar_orcamento', id=orcamento.id) }}">
+                                        <button type="submit" class="status-button status-aprovado">Aprovar</button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('recusar_orcamento', id=orcamento.id) }}">
+                                        <button type="submit" class="danger-button">Recusar</button>
+                                    </form>
+                                {% endif %}
+                                {% if orcamento.status in ['em_aberto', 'aprovado'] %}
+                                    <form method="post" action="{{ url_for('converter_orcamento', id=orcamento.id) }}">
+                                        <button type="submit" class="secondary-button">Converter em servico</button>
+                                    </form>
+                                {% endif %}
+                                {% if not orcamento.service_id %}
+                                    <form method="post" action="{{ url_for('excluir_orcamento', id=orcamento.id) }}">
+                                        <button type="submit" class="danger-button" onclick="return confirm('Deseja excluir este orcamento?')">Excluir</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="9">Nenhum orcamento cadastrado.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

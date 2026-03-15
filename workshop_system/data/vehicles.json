@@ -1,0 +1,10 @@
+[
+    {
+        "vehicle_id": 1,
+        "client_id": 2,
+        "brand": "fiat",
+        "model": "uno",
+        "year": 2000,
+        "plate": "EADGF67"
+    }
+]

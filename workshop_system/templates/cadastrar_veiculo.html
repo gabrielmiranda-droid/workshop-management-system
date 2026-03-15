@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Cadastrar Veiculo{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+    <h2>Cadastrar veiculo</h2>
+    <form method="post" class="form-grid">
+        <label class="full">
+            <span>Cliente</span>
+            <select name="client_id" required>
+                <option value="">Selecione um cliente</option>
+                {% for client in clients %}
+                    <option value="{{ client.client_id }}">{{ client.client_id }} - {{ client.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Marca</span>
+            <input type="text" name="brand" required>
+        </label>
+        <label>
+            <span>Modelo</span>
+            <input type="text" name="model" required>
+        </label>
+        <label>
+            <span>Ano</span>
+            <input type="number" name="year" min="1900" required>
+        </label>
+        <label>
+            <span>Placa</span>
+            <input type="text" name="plate" maxlength="8" required>
+        </label>
+        <div class="form-actions full">
+            <button type="submit">Salvar veiculo</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

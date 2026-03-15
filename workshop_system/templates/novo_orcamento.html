@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Orcamento | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="page-grid">
+    <article class="card form-card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Fluxo A</p>
+                <h2>{% if editing_orcamento %}Editar orcamento{% else %}Gerar orcamento{% endif %}</h2>
+            </div>
+            {% if editing_orcamento %}
+                <a class="text-link" href="{{ url_for('visualizar_orcamento', id=editing_orcamento.id) }}">Voltar ao orcamento</a>
+            {% endif %}
+        </div>
+
+        <form method="post" class="form-grid">
+            <input type="hidden" name="action" value="preview">
+            <label class="full">
+                <span>Cliente</span>
+                <select name="cliente_id" required>
+                    <option value="">Selecione um cliente</option>
+                    {% for client in clients %}
+                        {% set selected_client = request.form.get('cliente_id') or (editing_orcamento.cliente_id if editing_orcamento else '') %}
+                        <option value="{{ client.client_id }}" {% if selected_client|string == client.client_id|string %}selected{% endif %}>
+                            {{ client.client_id }} - {{ client.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="full">
+                <span>Veiculo</span>
+                <select name="veiculo_id" required>
+                    <option value="">Selecione um veiculo</option>
+                    {% for vehicle in vehicles %}
+                        {% set selected_vehicle = request.form.get('veiculo_id') or (editing_orcamento.veiculo_id if editing_orcamento else '') %}
+                        <option value="{{ vehicle.vehicle_id }}" {% if selected_vehicle|string == vehicle.vehicle_id|string %}selected{% endif %}>
+                            {{ vehicle.vehicle_id }} - {{ vehicle.brand }} {{ vehicle.model }} - {{ vehicle.plate }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="full">
+                <span>Descricao do servico</span>
+                <input type="text" name="descricao" value="{{ request.form.get('descricao') or (editing_orcamento.descricao if editing_orcamento else '') }}" required>
+            </label>
+            <label class="full">
+                <span>Valor de mao de obra</span>
+                <input type="number" step="0.01" min="0" name="valor_mao_de_obra" value="{{ request.form.get('valor_mao_de_obra') or (editing_orcamento.valor_mao_de_obra if editing_orcamento else '') }}" required>
+            </label>
+            <label class="full">
+                <span>Observacoes</span>
+                <textarea name="observacoes" rows="4">{{ request.form.get('observacoes') or (editing_orcamento.observacoes if editing_orcamento else '') }}</textarea>
+            </label>
+
+            <div class="full">
+                <div class="section-head">
+                    <div>
+                        <h3>Pecas do orcamento</h3>
+                        <p class="muted">As pecas são apenas orçadas neste fluxo. O estoque nao e consumido ate a conversao em servico.</p>
+                    </div>
+                </div>
+                <div class="parts-grid">
+                    {% for part in parts %}
+                        {% set quantity_value = request.form.get('part_' ~ part.part_id) or selected_quantities.get(part.part_id, '') %}
+                        <label class="part-card">
+                            <span class="part-name">{{ part.nome_da_peca }}</span>
+                            <small>{{ part.categoria }} | Estoque atual: {{ part.quantidade_estoque }} | R$ {{ "%.2f"|format(part.preco_unitario) }}</small>
+                            <input type="number" min="0" name="part_{{ part.part_id }}" value="{{ quantity_value }}">
+                        </label>
+                    {% else %}
+                        <p class="muted">Cadastre pecas para adiciona-las ao orcamento.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-actions full">
+                <button type="submit">Calcular orcamento</button>
+            </div>
+        </form>
+
+        {% if quote_preview %}
+            <section class="budget-preview">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Resumo do orcamento</p>
+                        <h3>Revise antes de salvar</h3>
+                    </div>
+                </div>
+                <p><strong>Cliente:</strong> {{ quote_preview.client.name }}</p>
+                <p><strong>Veiculo:</strong> {{ quote_preview.vehicle.brand }} {{ quote_preview.vehicle.model }} - {{ quote_preview.vehicle.plate }}</p>
+                <p><strong>Descricao:</strong> {{ quote_preview.descricao }}</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Peca</th>
+                                <th>Quantidade</th>
+                                <th>Preco unitario</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for part in quote_preview.parts %}
+                                <tr>
+                                    <td>{{ part.nome_da_peca }}</td>
+                                    <td>{{ part.quantidade }}</td>
+                                    <td>R$ {{ "%.2f"|format(part.preco_unitario) }}</td>
+                                    <td>R$ {{ "%.2f"|format(part.subtotal) }}</td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="4">Nenhuma peca selecionada.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="budget-summary">
+                    <div><span>Total das pecas</span><strong>R$ {{ "%.2f"|format(quote_preview.parts_total) }}</strong></div>
+                    <div><span>Valor da mao de obra</span><strong>R$ {{ "%.2f"|format(quote_preview.valor_mao_de_obra) }}</strong></div>
+                    <div class="budget-total"><span>Valor total do orcamento</span><strong>R$ {{ "%.2f"|format(quote_preview.valor_total) }}</strong></div>
+                </div>
+
+                <form method="post" class="confirm-form">
+                    <input type="hidden" name="action" value="save">
+                    <input type="hidden" name="cliente_id" value="{{ request.form.get('cliente_id') or (editing_orcamento.cliente_id if editing_orcamento else '') }}">
+                    <input type="hidden" name="veiculo_id" value="{{ request.form.get('veiculo_id') or (editing_orcamento.veiculo_id if editing_orcamento else '') }}">
+                    <input type="hidden" name="descricao" value="{{ request.form.get('descricao') or (editing_orcamento.descricao if editing_orcamento else '') }}">
+                    <input type="hidden" name="valor_mao_de_obra" value="{{ request.form.get('valor_mao_de_obra') or (editing_orcamento.valor_mao_de_obra if editing_orcamento else '') }}">
+                    <input type="hidden" name="observacoes" value="{{ request.form.get('observacoes') or (editing_orcamento.observacoes if editing_orcamento else '') }}">
+                    {% for part_id, quantity in selected_quantities.items() %}
+                        <input type="hidden" name="part_{{ part_id }}" value="{{ quantity }}">
+                    {% endfor %}
+                    <button type="submit">{% if editing_orcamento %}Salvar orcamento{% else %}Gerar orcamento{% endif %}</button>
+                </form>
+            </section>
+        {% endif %}
+    </article>
+
+    <article class="card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Fluxo B</p>
+                <h2>Servicos diretos</h2>
+            </div>
+            <a class="text-link" href="{{ url_for('registrar_servico') }}">Abrir servico direto</a>
+        </div>
+        <p class="muted">Use o fluxo de servico direto quando o cliente ja aprovou o trabalho no momento do atendimento. Nesse caso, o estoque e consumido imediatamente.</p>
+    </article>
+</section>
+{% endblock %}

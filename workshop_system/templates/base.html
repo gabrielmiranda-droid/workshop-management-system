@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Oficina Mecanica{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% if authenticated %}
+        <header class="topbar">
+            <div class="container topbar-inner">
+                <div class="brand">
+                    <p class="eyebrow">Painel Administrativo</p>
+                    <h1>Oficina Mecanica</h1>
+                </div>
+                <div class="topbar-actions">
+                    <nav class="nav">
+                        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                        <a href="{{ url_for('cadastrar_cliente') }}">Clientes</a>
+                        <a href="{{ url_for('cadastrar_veiculo') }}">Veiculos</a>
+                        <a href="{{ url_for('pecas') }}">Pecas</a>
+                        <a href="{{ url_for('estoque') }}">Estoque</a>
+                        <a href="{{ url_for('listar_orcamentos') }}">Orcamentos</a>
+                        <a href="{{ url_for('registrar_servico') }}">Servicos</a>
+                        <a href="{{ url_for('historico_servicos') }}">Historico</a>
+                        <a href="{{ url_for('relatorios') }}">Relatorios</a>
+                    </nav>
+                    <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+                        <span class="admin-badge">Admin: {{ admin_username }}</span>
+                        <button type="submit" class="secondary-button">Sair</button>
+                    </form>
+                </div>
+            </div>
+        </header>
+    {% endif %}
+
+    <main class="container page">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <section class="alerts">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

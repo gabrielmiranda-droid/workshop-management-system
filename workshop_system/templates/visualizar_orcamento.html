@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Visualizar Orcamento | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">Orcamento #{{ orcamento.id }}</p>
+        <h2>Detalhes do orcamento</h2>
+        <p class="muted">
+            {% if orcamento.status == 'em_aberto' %}Orcamento aguardando retorno do cliente{% endif %}
+            {% if orcamento.status == 'aprovado' %}Orcamento aprovado{% endif %}
+            {% if orcamento.status == 'recusado' %}Orcamento recusado{% endif %}
+            {% if orcamento.status == 'convertido_em_servico' %}Orcamento convertido em servico{% endif %}
+        </p>
+    </div>
+    <div class="hero-actions">
+        {% if orcamento.status != 'convertido_em_servico' %}
+            <form method="post" action="{{ url_for('aprovar_orcamento', id=orcamento.id) }}"><button type="submit" class="status-button status-aprovado">Aprovar orcamento</button></form>
+            <form method="post" action="{{ url_for('recusar_orcamento', id=orcamento.id) }}"><button type="submit" class="danger-button">Recusar orcamento</button></form>
+        {% endif %}
+        {% if orcamento.status in ['em_aberto', 'aprovado'] %}
+            <form method="post" action="{{ url_for('converter_orcamento', id=orcamento.id) }}"><button type="submit" class="secondary-button">Converter em servico</button></form>
+        {% endif %}
+        <button type="button" onclick="window.print()">Imprimir orcamento</button>
+    </div>
+</section>
+
+<section class="card printable-card">
+    <div class="orcamento-grid">
+        <div>
+            <h3>Dados do cliente</h3>
+            <p><strong>Cliente:</strong> {{ orcamento.client.name }}</p>
+            <p><strong>Telefone:</strong> {{ orcamento.client.phone }}</p>
+            <p><strong>E-mail:</strong> {{ orcamento.client.email }}</p>
+        </div>
+        <div>
+            <h3>Dados do veiculo</h3>
+            <p><strong>Veiculo:</strong> {{ orcamento.vehicle.brand }} {{ orcamento.vehicle.model }} ({{ orcamento.vehicle.year }})</p>
+            <p><strong>Placa:</strong> {{ orcamento.vehicle.plate }}</p>
+            <p><strong>Status:</strong> <span class="status-badge status-{{ orcamento.status }}">{{ orcamento.status }}</span></p>
+        </div>
+    </div>
+
+    <p><strong>Descricao do servico:</strong> {{ orcamento.descricao }}</p>
+    <p><strong>Observacoes:</strong> {{ orcamento.observacoes or '-' }}</p>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Peca</th>
+                    <th>Quantidade</th>
+                    <th>Preco unitario</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for part in orcamento.parts %}
+                    <tr>
+                        <td>{{ part.nome_da_peca }}</td>
+                        <td>{{ part.quantidade }}</td>
+                        <td>R$ {{ "%.2f"|format(part.preco_unitario) }}</td>
+                        <td>R$ {{ "%.2f"|format(part.subtotal) }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4">Nenhuma peca adicionada.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="budget-summary">
+        <div><span>Valor da mao de obra</span><strong>R$ {{ "%.2f"|format(orcamento.valor_mao_de_obra) }}</strong></div>
+        <div class="budget-total"><span>Valor total do orcamento</span><strong>R$ {{ "%.2f"|format(orcamento.valor_total) }}</strong></div>
+    </div>
+</section>
+{% endblock %}

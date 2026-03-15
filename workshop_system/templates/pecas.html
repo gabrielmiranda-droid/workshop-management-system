@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Pecas | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="page-grid">
+    <article class="card form-card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Estoque</p>
+                <h2>{% if editing_part %}Editar peca{% else %}Cadastrar peca{% endif %}</h2>
+            </div>
+            {% if editing_part %}
+                <a class="text-link" href="{{ url_for('pecas') }}">Cancelar edicao</a>
+            {% endif %}
+        </div>
+        <form method="post" class="form-grid">
+            <label class="full">
+                <span>Nome da peca</span>
+                <input type="text" name="nome_da_peca" value="{{ editing_part.nome_da_peca if editing_part else '' }}" required>
+            </label>
+            <label>
+                <span>Categoria</span>
+                <input type="text" name="categoria" value="{{ editing_part.categoria if editing_part else '' }}" required>
+            </label>
+            <label>
+                <span>Fornecedor</span>
+                <input type="text" name="fornecedor" value="{{ editing_part.fornecedor if editing_part else '' }}">
+            </label>
+            <label>
+                <span>Preco unitario</span>
+                <input type="number" step="0.01" min="0" name="preco_unitario" value="{{ editing_part.preco_unitario if editing_part else '' }}" required>
+            </label>
+            <label>
+                <span>Quantidade em estoque</span>
+                <input type="number" min="0" name="quantidade_estoque" value="{{ editing_part.quantidade_estoque if editing_part else '' }}" required>
+            </label>
+            <label class="full">
+                <span>Estoque minimo</span>
+                <input type="number" min="0" name="estoque_minimo" value="{{ editing_part.estoque_minimo if editing_part else '' }}" required>
+            </label>
+            <div class="form-actions full">
+                <button type="submit">{% if editing_part %}Salvar alteracoes{% else %}Salvar peca{% endif %}</button>
+            </div>
+        </form>
+    </article>
+
+    <article class="card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Catalogo</p>
+                <h2>Pecas cadastradas</h2>
+            </div>
+        </div>
+        <form method="get" class="inline-form compact-form">
+            <input type="text" name="busca" value="{{ search_term }}" placeholder="Buscar peca por nome">
+            <button type="submit">Buscar</button>
+        </form>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Peca</th>
+                        <th>Categoria</th>
+                        <th>Preco</th>
+                        <th>Estoque</th>
+                        <th>Acoes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for part in parts %}
+                        <tr>
+                            <td>{{ part.part_id }}</td>
+                            <td>{{ part.nome_da_peca }}</td>
+                            <td>{{ part.categoria }}</td>
+                            <td>R$ {{ "%.2f"|format(part.preco_unitario) }}</td>
+                            <td>{{ part.quantidade_estoque }}</td>
+                            <td>
+                                <div class="action-row">
+                                    <a class="table-link" href="{{ url_for('editar_peca', part_id=part.part_id) }}">Editar</a>
+                                    <form method="post" action="{{ url_for('excluir_peca', part_id=part.part_id) }}">
+                                        <button type="submit" class="danger-button" onclick="return confirm('Deseja excluir esta peca?')">Excluir</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6">Nenhuma peca cadastrada.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Cadastrar Cliente{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+    <h2>Cadastrar cliente</h2>
+    <form method="post" class="form-grid">
+        <label>
+            <span>Nome</span>
+            <input type="text" name="name" required>
+        </label>
+        <label>
+            <span>Telefone</span>
+            <input type="text" name="phone" required>
+        </label>
+        <label class="full">
+            <span>E-mail</span>
+            <input type="email" name="email" required>
+        </label>
+        <div class="form-actions full">
+            <button type="submit">Salvar cliente</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

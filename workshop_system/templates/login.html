@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Oficina Mecanica</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+    <main class="login-shell">
+        <section class="login-panel">
+            <p class="eyebrow">Acesso administrativo</p>
+            <h1>Oficina Mecanica</h1>
+            <p class="muted">Entre com sua conta de administrador para acessar o painel do sistema.</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <section class="alerts">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+            {% endwith %}
+
+            <form method="post" class="stack-form login-form">
+                <label>
+                    <span>Usuario</span>
+                    <input type="text" name="username" required>
+                </label>
+                <label>
+                    <span>Senha</span>
+                    <input type="password" name="password" required>
+                </label>
+                <button type="submit">Entrar</button>
+            </form>
+
+            <div class="credential-hint">
+                <strong>Acesso inicial</strong>
+                <span>Usuario: admin</span>
+                <span>Senha: admin123</span>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

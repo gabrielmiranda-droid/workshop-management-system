@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Orcamento | Oficina Mecanica{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">Orcamento</p>
+        <h2>Resumo do servico</h2>
+        <p class="muted">Documento pronto para impressao com os detalhes do servico, pecas utilizadas e valores calculados.</p>
+    </div>
+    <div class="hero-actions">
+        <button type="button" onclick="window.print()">Imprimir orcamento</button>
+    </div>
+</section>
+
+<section class="card printable-card">
+    <div class="orcamento-grid">
+        <div>
+            <h3>Dados do cliente</h3>
+            <p><strong>Cliente:</strong> {{ budget.client.name if budget.client else 'Nao informado' }}</p>
+            <p><strong>Veiculo:</strong> {{ budget.vehicle.brand }} {{ budget.vehicle.model }} ({{ budget.vehicle.year }})</p>
+            <p><strong>Placa:</strong> {{ budget.vehicle.plate }}</p>
+        </div>
+        <div>
+            <h3>Dados do servico</h3>
+            <p><strong>Servico:</strong> {{ budget.service.description }}</p>
+            <p><strong>Data:</strong> {{ budget.service.date }}</p>
+            <p><strong>Horas de mao de obra:</strong> {{ budget.service.labor_hours }}</p>
+            <p><strong>Valor por hora:</strong> R$ {{ "%.2f"|format(budget.service.hourly_rate) }}</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Peca</th>
+                    <th>Quantidade</th>
+                    <th>Preco unitario</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for part in budget.parts %}
+                    <tr>
+                        <td>{{ part.nome_da_peca }}</td>
+                        <td>{{ part.quantidade }}</td>
+                        <td>R$ {{ "%.2f"|format(part.preco_unitario) }}</td>
+                        <td>R$ {{ "%.2f"|format(part.subtotal) }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4">Nenhuma peca utilizada neste servico.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="budget-summary">
+        <div><span>Total das pecas</span><strong>R$ {{ "%.2f"|format(budget.parts_total) }}</strong></div>
+        <div><span>Custo de mao de obra</span><strong>R$ {{ "%.2f"|format(budget.labor_cost) }}</strong></div>
+        <div class="budget-total"><span>Valor total final</span><strong>R$ {{ "%.2f"|format(budget.budget_total) }}</strong></div>
+    </div>
+</section>
+{% endblock %}

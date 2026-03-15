@@ -1,0 +1,12 @@
+[
+    {
+        "service_id": 1,
+        "vehicle_id": 1,
+        "description": "revisao",
+        "labor_hours": 5.0,
+        "hourly_rate": 30.0,
+        "parts_cost": 1500.0,
+        "date": "2026-03-15",
+        "total_cost": 1650.0
+    }
+]
